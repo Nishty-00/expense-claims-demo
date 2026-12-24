@@ -65,3 +65,5 @@ class Claim:
     rejection_reason: Optional[str] = None
     original_amount: Optional[Decimal] = None
     currency: str = "USD"
+    director_approved_by: Optional[int] = None
+    director_approved_at: Optional[datetime] = None
