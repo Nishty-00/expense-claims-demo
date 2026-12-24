@@ -53,7 +53,7 @@ def run_demo() -> None:
         employee.id,
         Category.MEALS,
         "Team lunch after site visit",
-        Decimal("42.50"),
+        Decimal("32.50"),
         clock,
     )
     travel = create_claim(

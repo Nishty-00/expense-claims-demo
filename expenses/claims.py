@@ -12,6 +12,10 @@ from expenses.store import Store
 
 _TWOPLACES = Decimal("0.01")
 _MAX_DESCRIPTION_LENGTH = 500
+_CATEGORY_LIMITS = {
+    Category.MEALS: Decimal("40.00"),
+    Category.TRAVEL: Decimal("500.00"),
+}
 _ALLOWED_CATEGORIES = {category.value for category in Category}
 
 
@@ -67,6 +71,7 @@ def submit_claim(store: Store, claim_id: int, clock: Clock) -> Claim:
 
     # Category must be one of the values defined on the Category enum.
     _assert_known_category(claim.category)
+    _assert_category_limit(claim)
 
     # Remaining field checks run after the category has been accepted so
     # callers see category problems before description problems.
@@ -208,3 +213,12 @@ def parse_amount(amount: Decimal | str | int | float) -> Decimal:
 def _assert_known_category(category: Category | str) -> None:
     """Raise if ``category`` is not a member of :class:`Category`."""
     parse_category(category)
+
+
+def _assert_category_limit(claim: Claim) -> None:
+    """Reject meals or travel claims that exceed the category USD limit."""
+    limit = _CATEGORY_LIMITS.get(claim.category)
+    if limit is not None and claim.amount > limit:
+        raise InvalidClaimError(
+            f"{claim.category.value} claims cannot exceed {limit} USD."
+        )
