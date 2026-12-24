@@ -37,12 +37,12 @@ def test_convert_to_base_uses_configured_rates() -> None:
     ).quantize(Decimal("0.01"))
 
 
-def test_convert_to_base_rounds_half_up_to_cents() -> None:
-    # 1.005 USD rounds half up to 1.01; INR 1.25 * 0.012 = 0.015 -> 0.02
-    assert convert_to_base(Decimal("1.005"), "USD") == Decimal("1.01")
+def test_convert_to_base_rounds_down_to_cents() -> None:
+    # Converted amounts round down to the cent.
+    assert convert_to_base(Decimal("1.005"), "USD") == Decimal("1.00")
     assert convert_to_base(Decimal("1.004"), "USD") == Decimal("1.00")
-    inr_half = convert_to_base(Decimal("1.25"), "INR")
-    assert inr_half == Decimal("0.02")
+    inr_fraction = convert_to_base(Decimal("1.25"), "INR")
+    assert inr_fraction == Decimal("0.01")
 
 
 def test_convert_to_base_rejects_unknown_currency() -> None:

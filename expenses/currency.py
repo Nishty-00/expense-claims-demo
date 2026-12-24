@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_DOWN
 
 from expenses.errors import InvalidClaimError
 
@@ -34,7 +34,7 @@ def normalize_currency(currency: str) -> str:
 def convert_to_base(amount: Decimal | str | int | float, currency: str) -> Decimal:
     """Convert ``amount`` in ``currency`` to USD.
 
-    The result is rounded half up to two decimal places.
+    The result is rounded down to two decimal places.
     """
     code = normalize_currency(currency)
     try:
@@ -44,4 +44,4 @@ def convert_to_base(amount: Decimal | str | int | float, currency: str) -> Decim
     if not parsed.is_finite():
         raise InvalidClaimError("Claim amount must be a valid number.")
     converted = parsed * EXCHANGE_RATES[code]
-    return converted.quantize(_TWOPLACES, rounding=ROUND_HALF_UP)
+    return converted.quantize(_TWOPLACES, rounding=ROUND_DOWN)

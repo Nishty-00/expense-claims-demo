@@ -24,6 +24,7 @@ class Category(str, Enum):
     TRAVEL = "travel"
     OFFICE = "office"
     OTHER = "other"
+    MILEAGE = "mileage"
 
 
 class ClaimStatus(str, Enum):
