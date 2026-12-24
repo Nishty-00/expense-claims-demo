@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from typing import Optional
 
 from expenses.clock import Clock
 from expenses.currency import convert_to_base, normalize_currency
@@ -12,6 +13,7 @@ from expenses.store import Store
 
 _TWOPLACES = Decimal("0.01")
 _MAX_DESCRIPTION_LENGTH = 500
+_RECEIPT_THRESHOLD = Decimal("50.00")
 _ALLOWED_CATEGORIES = {category.value for category in Category}
 
 
@@ -49,7 +51,12 @@ def create_claim(
     return store.add_claim(claim)
 
 
-def submit_claim(store: Store, claim_id: int, clock: Clock) -> Claim:
+def submit_claim(
+    store: Store,
+    claim_id: int,
+    clock: Clock,
+    receipt_ref: Optional[str] = None,
+) -> Claim:
     """Validate a draft claim and move it to submitted.
 
     Checks draft status, a positive amount, a known category, and a
@@ -77,6 +84,14 @@ def submit_claim(store: Store, claim_id: int, clock: Clock) -> Claim:
         raise InvalidClaimError(
             f"Claim description must be {_MAX_DESCRIPTION_LENGTH} characters or fewer."
         )
+
+    cleaned_receipt = receipt_ref.strip() if isinstance(receipt_ref, str) else None
+    if claim.amount > _RECEIPT_THRESHOLD and not cleaned_receipt:
+        raise InvalidClaimError(
+            "A receipt reference is required for claims over 50.00 USD."
+        )
+    if cleaned_receipt:
+        claim.receipt_ref = cleaned_receipt
 
     # Persist the cleaned description and record the submission timestamp.
     claim.description = description

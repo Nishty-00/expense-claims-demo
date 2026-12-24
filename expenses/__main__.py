@@ -75,7 +75,7 @@ def run_demo() -> None:
 
     clock.advance(hours=2)
     submit_claim(store, meals.id, clock)
-    submit_claim(store, travel.id, clock)
+    submit_claim(store, travel.id, clock, receipt_ref="RCPT-TRAVEL-1")
     print(claim_submitted_message(employee, store.get_claim(meals.id)))
     print(claim_submitted_message(employee, store.get_claim(travel.id)))
 

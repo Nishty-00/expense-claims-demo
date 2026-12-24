@@ -65,3 +65,4 @@ class Claim:
     rejection_reason: Optional[str] = None
     original_amount: Optional[Decimal] = None
     currency: str = "USD"
+    receipt_ref: Optional[str] = None
