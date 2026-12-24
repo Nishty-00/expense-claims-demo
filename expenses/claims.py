@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from expenses.clock import Clock
+from expenses.currency import convert_to_base, normalize_currency
 from expenses.errors import ApprovalError, InvalidClaimError
 from expenses.models import Category, Claim, ClaimStatus, Role
 from expenses.store import Store
@@ -21,14 +22,18 @@ def create_claim(
     description: str,
     amount: Decimal | str | int | float,
     clock: Clock,
+    currency: str = "USD",
 ) -> Claim:
     """Create a draft claim owned by ``employee_id``.
 
-    The amount is stored in USD and quantized to two decimal places.
+    ``amount`` is interpreted in ``currency``. The claim stores the original
+    amount and currency, and ``amount`` is the USD equivalent.
     """
     store.get_employee(employee_id)
     parsed_category = parse_category(category)
     parsed_amount = parse_amount(amount)
+    code = normalize_currency(currency)
+    converted = convert_to_base(parsed_amount, code)
     _ = clock.now()
 
     claim = Claim(
@@ -36,8 +41,10 @@ def create_claim(
         employee_id=employee_id,
         category=parsed_category,
         description=description if description is not None else "",
-        amount=parsed_amount,
+        amount=converted,
         status=ClaimStatus.DRAFT,
+        original_amount=parsed_amount,
+        currency=code,
     )
     return store.add_claim(claim)
 
