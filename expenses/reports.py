@@ -29,6 +29,38 @@ def employee_total(store: Store, employee_id: int) -> Decimal:
     return total
 
 
+def pending_approvals_for_manager(store: Store, manager_id: int) -> list[dict]:
+    """Return submitted claims awaiting ``manager_id``'s approval.
+
+    Only claims owned by the manager's direct reports are included. Results
+    are sorted by converted USD amount, highest first. Each item contains
+    the employee name, category, amount, and submitted timestamp.
+    """
+    store.get_employee(manager_id)
+    report_ids = {
+        employee.id
+        for employee in store.list_employees()
+        if employee.manager_id == manager_id
+    }
+    pending: list[dict] = []
+    for claim in store.claims_with_status(ClaimStatus.SUBMITTED):
+        if claim.employee_id not in report_ids:
+            continue
+        employee = store.get_employee(claim.employee_id)
+        pending.append(
+            {
+                "claim_id": claim.id,
+                "employee_id": employee.id,
+                "employee_name": employee.name,
+                "category": claim.category.value,
+                "amount": claim.amount,
+                "submitted_at": claim.submitted_at,
+            }
+        )
+    pending.sort(key=lambda item: (-item["amount"], item["claim_id"]))
+    return pending
+
+
 def _parse_status(status: ClaimStatus | str) -> ClaimStatus:
     """Coerce ``status`` to a :class:`ClaimStatus` enum member."""
     if isinstance(status, ClaimStatus):
