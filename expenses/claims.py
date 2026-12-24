@@ -12,6 +12,7 @@ from expenses.store import Store
 
 _TWOPLACES = Decimal("0.01")
 _MAX_DESCRIPTION_LENGTH = 500
+_MANAGER_APPROVAL_LIMIT = Decimal("1000.00")
 _ALLOWED_CATEGORIES = {category.value for category in Category}
 
 
@@ -108,10 +109,44 @@ def approve_claim(
         raise ApprovalError(
             f"Employee {manager_id} does not have a manager role and cannot approve claims."
         )
+    if claim.amount > _MANAGER_APPROVAL_LIMIT:
+        raise ApprovalError(
+            f"Managers may approve claims up to 1000.00 USD; claim {claim_id} is {claim.amount} USD."
+        )
 
     claim.status = ClaimStatus.APPROVED
     claim.approved_by = manager_id
     claim.approved_at = clock.now()
+    return store.save_claim(claim)
+
+
+def approve_as_finance_director(
+    store: Store,
+    claim_id: int,
+    director_id: int,
+    clock: Clock,
+) -> Claim:
+    """Approve a submitted claim as a finance director.
+
+    Records the director identifier and approval time. Used when a claim is
+    above the amount a manager may approve.
+    """
+    claim = store.get_claim(claim_id)
+    if claim.status is not ClaimStatus.SUBMITTED:
+        raise ApprovalError(
+            f"Claim {claim_id} cannot be approved from status {claim.status.value}."
+        )
+
+    director = store.get_employee(director_id)
+    if director.role is not Role.FINANCE_DIRECTOR:
+        raise ApprovalError("Only a finance director may approve this claim.")
+
+    now = clock.now()
+    claim.status = ClaimStatus.APPROVED
+    claim.approved_by = director_id
+    claim.approved_at = now
+    claim.director_approved_by = director_id
+    claim.director_approved_at = now
     return store.save_claim(claim)
 
 
